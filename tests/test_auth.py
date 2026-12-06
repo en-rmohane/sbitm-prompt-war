@@ -127,3 +127,17 @@ def test_csrf_required_on_cookie_mutating_request(client):
         # Missing X-CSRF-Token header -> 403
         resp = client.post("/api/team/create", json={"team_name": "Alpha", "members": []})
         assert resp.status_code == 403
+
+
+def test_vercel_rewrite_middleware_restores_path_and_query(client):
+    r_root = client.get("/api/index")
+    assert r_root.status_code == 302
+    assert r_root.headers["Location"].endswith("/login")
+
+    r_login = client.get("/api/index?__path=/login")
+    assert r_login.status_code == 200
+    assert b"LET&rsquo;S GO, PROMPTER!" in r_login.data
+
+    r_health = client.get("/api/index?__path=/api/health&foo=bar")
+    assert r_health.status_code == 200
+    assert r_health.get_json()["status"] == "ok"

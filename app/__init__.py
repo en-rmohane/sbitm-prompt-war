@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode
 
 from flask import Flask, jsonify, request
 
@@ -7,6 +8,36 @@ from app.config import Config
 from app.db import close_db
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+
+
+class _VercelRewriteMiddleware:
+    """
+    Restore the original PATH_INFO when Vercel rewrites `/(.*)` to
+    `/api/index?__path=/$1` (or passes `/api/index` directly).
+    """
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        qs = environ.get("QUERY_STRING", "")
+        if "__path=" in qs:
+            pairs = parse_qsl(qs, keep_blank_values=True)
+            remaining = []
+            target_path = None
+            for key, val in pairs:
+                if key == "__path" and target_path is None:
+                    target_path = val
+                else:
+                    remaining.append((key, val))
+            if target_path is not None:
+                if not target_path.startswith("/"):
+                    target_path = "/" + target_path
+                environ["PATH_INFO"] = target_path
+                environ["QUERY_STRING"] = urlencode(remaining)
+        elif environ.get("PATH_INFO") == "/api/index":
+            environ["PATH_INFO"] = "/"
+        return self.wsgi_app(environ, start_response)
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -70,4 +101,5 @@ def create_app(test_config: dict | None = None) -> Flask:
         logging.getLogger(__name__).exception("Unhandled internal server error")
         return jsonify({"error": "An unexpected server error occurred."}), 500
 
+    app.wsgi_app = _VercelRewriteMiddleware(app.wsgi_app)
     return app
