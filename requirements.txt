@@ -1,0 +1,13 @@
+Flask==3.0.3
+Werkzeug==3.0.3
+Jinja2==3.1.6
+SQLAlchemy==2.0.45
+psycopg[binary]==3.3.3
+pydantic==2.12.5
+email-validator==2.3.0
+PyJWT==2.11.0
+bcrypt==5.0.0
+requests==2.32.3
+python-dotenv==1.0.1
+pytest==8.3.4
+locust==2.32.5

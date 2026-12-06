@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; Prompt War{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Contestant Dashboard</h1>
+    <p class="muted">Welcome, {{ current_user.name }} ({{ current_user.college }})</p>
+  </div>
+  {% if team %}
+    <a href="{{ url_for('team.team_page') }}" class="btn btn-outline">Manage Team</a>
+  {% else %}
+    <a href="{{ url_for('team.team_page') }}" class="btn btn-primary">Create Your Team</a>
+  {% endif %}
+</div>
+
+<section class="card">
+  <div class="section-header">
+    <h2>Your Team</h2>
+    {% if team %}
+      {% if team.is_disqualified %}
+        <span class="badge badge-danger">Disqualified</span>
+      {% else %}
+        <span class="badge badge-success">Active &middot; {{ team.members|length }}/4 Members</span>
+      {% endif %}
+    {% else %}
+      <span class="badge badge-warning">No Team</span>
+    {% endif %}
+  </div>
+
+  {% if team %}
+    <p class="team-title-line"><strong>Team Name:</strong> {{ team.team_name }}</p>
+    <ul class="member-chips">
+      {% for m in team.members %}
+        <li class="chip">
+          {{ m.name }} <span class="muted">({{ m.email }})</span>
+          {% if m.is_leader %}<span class="badge badge-info">Leader</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="alert alert-warning">
+      You must create or be added to a team (1&ndash;4 members) before submitting in any round.
+      <a href="{{ url_for('team.team_page') }}" class="alert-link">Go to Team Setup &rarr;</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section-block">
+  <h2>Event Rounds</h2>
+  {% if rounds %}
+    <div class="rounds-grid">
+      {% for r in rounds %}
+        <article class="card round-card">
+          <div class="round-card-top">
+            <span class="badge badge-type">
+              {% if r.round_type == 'image_to_prompt' %}
+                Round Type: Image &rarr; Prompt
+              {% elif r.round_type == 'prompt_with_image' %}
+                Round Type: Design Prompt + Image
+              {% else %}
+                Round Type: Text Only
+              {% endif %}
+            </span>
+            {% if r.ui_status == 'Submitted' %}
+              <span class="badge badge-success">Submitted</span>
+            {% elif r.ui_status == 'Locked' %}
+              <span class="badge badge-muted">Locked</span>
+            {% else %}
+              <span class="badge badge-warning">Pending</span>
+            {% endif %}
+          </div>
+
+          <h3>{{ r.title }}</h3>
+          <p class="muted">{{ r.description }}</p>
+
+          <div class="round-meta">
+            <div>
+              <span class="meta-label">Ends</span>
+              <span class="meta-value local-datetime" data-iso="{{ r.ends_at }}">{{ r.ends_at }}</span>
+            </div>
+            <div>
+              <span class="meta-label">Countdown</span>
+              <span class="countdown-pill" data-countdown-start="{{ r.starts_at }}" data-countdown-end="{{ r.ends_at }}" data-is-active="{{ 'true' if r.is_active else 'false' }}">
+                --:--:--
+              </span>
+            </div>
+          </div>
+
+          <div class="round-card-actions">
+            <a href="{{ url_for('round.round_detail_page', round_id=r.id) }}" class="btn {% if r.status == 'open' %}btn-primary{% else %}btn-outline{% endif %} btn-block">
+              {% if r.status == 'open' %}
+                {% if r.submission %}Edit Submission{% else %}Enter Round{% endif %}
+              {% else %}
+                View Round
+              {% endif %}
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><p class="muted">No rounds have been published yet. Check back soon.</p></div>
+  {% endif %}
+</section>
+
+<section class="card section-block">
+  <h2>Submission History</h2>
+  {% if history %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Prompt Preview</th>
+            <th>Generated Image</th>
+            <th>Last Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+            <tr>
+              <td><a href="{{ url_for('round.round_detail_page', round_id=item.round_id) }}">{{ item.round_title }}</a></td>
+              <td class="prompt-cell">{{ item.prompt_preview }}</td>
+              <td>
+                {% if item.generated_image_thumb_url %}
+                  <a href="{{ item.generated_image_full_url }}" target="_blank" rel="noopener">
+                    <img src="{{ item.generated_image_thumb_url }}" alt="Submitted image" class="table-thumb" loading="lazy" />
+                  </a>
+                {% else %}
+                  <span class="muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td class="local-datetime" data-iso="{{ item.updated_at }}">{{ item.updated_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No submissions recorded for your team yet.</p>
+  {% endif %}
+</section>
+
+{% if show_leaderboard %}
+<section class="card section-block">
+  <h2>Leaderboard</h2>
+  {% if leaderboard %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Team</th>
+            <th>Round</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in leaderboard %}
+            <tr>
+              <td>#{{ loop.index }}</td>
+              <td>{{ row.team_name }}</td>
+              <td>{{ row.round_title }}</td>
+              <td><strong>{{ row.score }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">Scores will appear here once judging begins.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

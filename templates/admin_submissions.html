@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Submissions &middot; Prompt War Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Team Submissions ({{ submissions|length }})</h1>
+    <p class="muted">Filter by round or team, inspect generated images, score entries, or export CSV.</p>
+  </div>
+  <div class="btn-row">
+    <a
+      href="{{ url_for('admin.api_admin_export_csv', round_id=selected_round_id, team_id=selected_team_id) }}"
+      class="btn btn-primary"
+    >
+      Export CSV
+    </a>
+    <a href="{{ url_for('admin.admin_dashboard_page') }}" class="btn btn-outline">&larr; Overview</a>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" action="{{ url_for('admin.admin_submissions_page') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="filter-round">Round</label>
+      <select id="filter-round" name="round_id">
+        <option value="">All Rounds</option>
+        {% for r in rounds %}
+          <option value="{{ r.id }}" {% if selected_round_id == r.id %}selected{% endif %}>
+            #{{ r.id }} &middot; {{ r.title }} ({{ r.round_type }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter-team">Team</label>
+      <select id="filter-team" name="team_id">
+        <option value="">All Teams</option>
+        {% for t in teams %}
+          <option value="{{ t.id }}" {% if selected_team_id == t.id %}selected{% endif %}>
+            {{ t.team_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-outline">Apply Filters</button>
+      <a href="{{ url_for('admin.admin_submissions_page') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card section-block">
+  {% if submissions %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th>Round</th>
+            <th>Prompt</th>
+            <th>Generated Image</th>
+            <th>Score</th>
+            <th>Submitted At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in submissions %}
+            <tr>
+              <td>
+                <strong>{{ s.team_name }}</strong>
+                {% if s.team_disqualified %}<span class="badge badge-danger">DQ</span>{% endif %}
+              </td>
+              <td>
+                <div>{{ s.round_title }}</div>
+                <code class="muted">{{ s.round_type }}</code>
+              </td>
+              <td class="prompt-cell">
+                <div class="prompt-scroll">{{ s.prompt_text }}</div>
+              </td>
+              <td>
+                {% if s.generated_image_url %}
+                  <a href="{{ s.generated_image_full_url }}" target="_blank" rel="noopener" title="Open full size">
+                    <img src="{{ s.generated_image_thumb_url }}" alt="Submission by {{ s.team_name }}" class="table-thumb-lg" loading="lazy" />
+                  </a>
+                  <div>
+                    <a href="{{ s.generated_image_full_url }}" target="_blank" rel="noopener" class="small-link">Full Size &#8599;</a>
+                  </div>
+                {% else %}
+                  <span class="muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td>
+                <form class="score-form js-score-form" data-submission-id="{{ s.id }}">
+                  <input type="number" name="score" min="0" max="10000" value="{{ s.score if s.score is not none else '' }}" placeholder="0-100" class="score-input" />
+                  <button type="submit" class="btn btn-sm btn-outline">Save</button>
+                </form>
+              </td>
+              <td class="local-datetime" data-iso="{{ s.updated_at }}">{{ s.updated_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No submissions match the selected filters.</p>
+  {% endif %}
+</section>
+{% endblock %}

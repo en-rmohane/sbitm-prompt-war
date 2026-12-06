@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Enter Arena &middot; Prompt War{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<section class="arena-auth-shell">
+  <div class="arena-auth-card">
+    <div class="arena-auth-left">
+      <div class="arena-eyebrow">
+        <span class="pulse-dot"></span>
+        <span>PROMPT WAR // CONTEST ARENA</span>
+      </div>
+
+      <h1 class="arena-title">LET&rsquo;S GO, PROMPTER!</h1>
+      <p class="arena-subtitle">Lock in your credentials &amp; deploy your best prompts.</p>
+
+      <div class="arena-mode-pills">
+        <div class="mode-pill">
+          <span class="mode-tag">R1</span>
+          <span>Image &rarr; Prompt</span>
+        </div>
+        <div class="mode-pill">
+          <span class="mode-tag">R2</span>
+          <span>Design + AI Visual</span>
+        </div>
+      </div>
+
+      <div class="arena-divider">
+        <span>SIGN IN TO CONTINUE</span>
+      </div>
+
+      <form id="login-form" class="arena-form" data-redirect="/dashboard">
+        <div class="grouped-inputs">
+          <div class="icon-input-row">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+            </span>
+            <input id="email" name="email" type="email" required autocomplete="email" placeholder="Email address" aria-label="Email address" />
+          </div>
+
+          <div class="icon-input-row">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </span>
+            <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Password" aria-label="Password" />
+            <button type="button" class="toggle-pass-btn js-toggle-pass" data-target="password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-arena-cta">Enter Arena</button>
+      </form>
+
+      <div class="arena-auth-footer">
+        <p>Don&rsquo;t have an account? <a href="{{ url_for('auth.register_page') }}" class="amber-link">Sign up</a></p>
+        <p class="muted-small">Event Organizer? <a href="{{ url_for('admin.admin_login_page') }}" class="subtle-link">Command Login</a></p>
+      </div>
+    </div>
+
+    <div class="arena-auth-right">
+      <img
+        src="{{ url_for('static', filename='hero-promptwar.jpg') }}"
+        alt="Prompt War Tactical Arena"
+        class="arena-hero-img"
+      />
+      <div class="arena-hero-vignette"></div>
+      <div class="arena-hero-hud">
+        <span class="hud-chip">SQUADS 1&ndash;4</span>
+        <span class="hud-caption">Craft. Generate. Conquer.</span>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

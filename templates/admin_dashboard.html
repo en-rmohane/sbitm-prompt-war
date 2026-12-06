@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview &middot; Prompt War{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Admin Control Center</h1>
+    <p class="muted">Real-time event telemetry, round control, and export tools.</p>
+  </div>
+  <div class="btn-row">
+    <a href="{{ url_for('admin.admin_rounds_page') }}" class="btn btn-primary">Manage Rounds</a>
+    <a href="{{ url_for('admin.api_admin_export_csv') }}" class="btn btn-outline">Export All CSV</a>
+  </div>
+</div>
+
+<section class="stats-grid">
+  <div class="card stat-card">
+    <span class="meta-label">Registered Users</span>
+    <strong class="stat-value">{{ stats.total_users }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="meta-label">Teams</span>
+    <strong class="stat-value">{{ stats.total_teams }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="meta-label">Rounds</span>
+    <strong class="stat-value">{{ stats.total_rounds }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="meta-label">Submissions</span>
+    <strong class="stat-value">{{ stats.total_submissions }}</strong>
+  </div>
+</section>
+
+<section class="card section-block">
+  <div class="section-header">
+    <h2>Rounds Status</h2>
+    <a href="{{ url_for('admin.admin_rounds_page') }}" class="btn btn-sm btn-outline">Edit Rounds</a>
+  </div>
+  {% if rounds %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Ends At</th>
+            <th>Submissions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rounds %}
+            <tr>
+              <td>{{ r.title }}</td>
+              <td><code>{{ r.round_type }}</code></td>
+              <td>
+                <span class="badge {% if r.status == 'open' %}badge-success{% elif r.status == 'upcoming' %}badge-warning{% else %}badge-muted{% endif %}">
+                  {{ r.status|capitalize }}
+                </span>
+              </td>
+              <td class="local-datetime" data-iso="{{ r.ends_at }}">{{ r.ends_at }}</td>
+              <td><a href="{{ url_for('admin.admin_submissions_page', round_id=r.id) }}">View &rarr;</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No rounds created yet.</p>
+  {% endif %}
+</section>
+
+<section class="card section-block">
+  <h2>Recent Audit Activity</h2>
+  {% if recent_logs %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>User ID</th>
+            <th>Meta</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+            <tr>
+              <td><code>{{ log.action }}</code></td>
+              <td>{{ log.user_id or 'system' }}</td>
+              <td><code class="meta-json">{{ log.meta }}</code></td>
+              <td class="local-datetime" data-iso="{{ log.created_at.isoformat() }}">{{ log.created_at.isoformat() }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No audit events recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

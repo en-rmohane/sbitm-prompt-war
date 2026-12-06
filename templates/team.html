@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Team Management &middot; Prompt War{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Team Setup</h1>
+    <p class="muted">Teams can have 1 to 4 members. Each student can belong to only one team.</p>
+  </div>
+  <a href="{{ url_for('round.dashboard_page') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
+</div>
+
+{% if team %}
+  <section class="card">
+    <div class="section-header">
+      <h2>{{ team.team_name }}</h2>
+      {% if team.is_disqualified %}
+        <span class="badge badge-danger">Disqualified</span>
+      {% else %}
+        <span class="badge badge-success">{{ team.members|length }} / 4 Members</span>
+      {% endif %}
+    </div>
+
+    {% if team.leader_user_id == current_user.id and not team.is_disqualified %}
+      <form id="team-update-form" class="form-stack">
+        <div class="form-group">
+          <label for="team_name">Team Name (Unique)</label>
+          <input id="team_name" name="team_name" type="text" required minlength="2" maxlength="100" value="{{ team.team_name }}" />
+        </div>
+
+        <div class="form-group">
+          <label>Team Leader (Auto-included)</label>
+          <div class="leader-box">
+            <strong>{{ current_user.name }}</strong> &middot; <span class="muted">{{ current_user.email }}</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="section-header">
+            <label>Additional Members (0&ndash;3)</label>
+            <button type="button" class="btn btn-sm btn-outline" id="add-member-btn">+ Add Member</button>
+          </div>
+          <div id="members-list" class="members-list">
+            {% for m in team.members if not m.is_leader %}
+              <div class="member-row">
+                <input type="text" name="member_name" placeholder="Member Name" required minlength="2" maxlength="120" value="{{ m.name }}" />
+                <input type="email" name="member_email" placeholder="member@college.edu" required value="{{ m.email }}" />
+                <button type="button" class="btn btn-sm btn-danger remove-member-btn">Remove</button>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Team Changes</button>
+      </form>
+    {% else %}
+      <p class="muted">
+        {% if team.is_disqualified %}
+          This team has been disqualified and can no longer be edited.
+        {% else %}
+          Only the team leader can modify team members or the team name.
+        {% endif %}
+      </p>
+      <ul class="member-chips">
+        {% for m in team.members %}
+          <li class="chip">
+            {{ m.name }} ({{ m.email }})
+            {% if m.is_leader %}<span class="badge badge-info">Leader</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% else %}
+  <section class="card">
+    <h2>Register Your Team</h2>
+    <form id="team-create-form" class="form-stack">
+      <div class="form-group">
+        <label for="team_name">Team Name (Unique)</label>
+        <input id="team_name" name="team_name" type="text" required minlength="2" maxlength="100" placeholder="e.g. Prompt Titans" />
+      </div>
+
+      <div class="form-group">
+        <label>Team Leader (Auto-added)</label>
+        <div class="leader-box">
+          <strong>{{ current_user.name }}</strong> &middot; <span class="muted">{{ current_user.email }}</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="section-header">
+          <label>Additional Members (Optional, up to 3)</label>
+          <button type="button" class="btn btn-sm btn-outline" id="add-member-btn">+ Add Member</button>
+        </div>
+        <div id="members-list" class="members-list"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Create Team</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

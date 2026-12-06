@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Manage Rounds &middot; Prompt War Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Manage Rounds</h1>
+    <p class="muted">Configure round types, timing windows, deadlines, and Round 1 reference images.</p>
+  </div>
+  <a href="{{ url_for('admin.admin_dashboard_page') }}" class="btn btn-outline">&larr; Admin Overview</a>
+</div>
+
+<section class="card">
+  <h2>Create New Round</h2>
+  <form id="admin-create-round-form" class="form-stack">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="round-title">Round Title</label>
+        <input id="round-title" name="title" type="text" required minlength="2" maxlength="150" placeholder="Round 1: Reverse Prompt Challenge" />
+      </div>
+      <div class="form-group">
+        <label for="round-type">Round Type</label>
+        <select id="round-type" name="round_type" required>
+          <option value="image_to_prompt">image_to_prompt (Admin uploads reference image; students write prompt)</option>
+          <option value="prompt_with_image">prompt_with_image (Students submit prompt + generated image)</option>
+          <option value="text_only">text_only (Students submit prompt only)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="round-description">Instructions / Description</label>
+      <textarea id="round-description" name="description" rows="3" required placeholder="Explain the round rules and judging criteria..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="starts_at">Starts At (Local Time)</label>
+        <input id="starts_at" name="starts_at" type="datetime-local" required />
+      </div>
+      <div class="form-group">
+        <label for="ends_at">Ends At (Local Time)</label>
+        <input id="ends_at" name="ends_at" type="datetime-local" required />
+      </div>
+      <div class="form-group">
+        <label for="max_prompt_length">Max Prompt Length</label>
+        <input id="max_prompt_length" name="max_prompt_length" type="number" min="50" max="20000" value="2000" required />
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <label class="checkbox-label">
+        <input type="checkbox" name="is_active" checked /> Active immediately
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" name="leaderboard_enabled" /> Enable leaderboard for this round
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create Round</button>
+  </form>
+</section>
+
+<section class="section-block">
+  <h2>Configured Rounds</h2>
+  {% if rounds %}
+    <div class="rounds-admin-list">
+      {% for r in rounds %}
+        <article class="card admin-round-card" data-round-id="{{ r.id }}">
+          <div class="section-header">
+            <div>
+              <span class="badge badge-type">{{ r.round_type }}</span>
+              <span class="badge {% if r.status == 'open' %}badge-success{% elif r.status == 'upcoming' %}badge-warning{% else %}badge-muted{% endif %}">
+                {{ r.status|capitalize }}
+              </span>
+              <h3>#{{ r.id }} &middot; {{ r.title }}</h3>
+            </div>
+            <div class="btn-row">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline js-toggle-round"
+                data-round-id="{{ r.id }}"
+                data-next-active="{{ 'false' if r.is_active else 'true' }}"
+              >
+                {% if r.is_active %}Close Round{% else %}Reopen Round{% endif %}
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline js-extend-round"
+                data-round-id="{{ r.id }}"
+                data-ends-at="{{ r.ends_at }}"
+                data-minutes="15"
+              >
+                +15m Deadline
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger js-delete-round"
+                data-round-id="{{ r.id }}"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+
+          <p class="muted">{{ r.description }}</p>
+          <p class="round-timing">
+            <strong>Starts:</strong> <span class="local-datetime" data-iso="{{ r.starts_at }}">{{ r.starts_at }}</span>
+            &nbsp;&middot;&nbsp;
+            <strong>Ends:</strong> <span class="local-datetime" data-iso="{{ r.ends_at }}">{{ r.ends_at }}</span>
+            &nbsp;&middot;&nbsp;
+            <strong>Max Chars:</strong> {{ r.max_prompt_length }}
+          </p>
+
+          {% if r.round_type == 'image_to_prompt' %}
+            <div class="ref-upload-panel">
+              <h4>Reference Image (Required for <code>image_to_prompt</code>)</h4>
+              <div class="ref-upload-flex">
+                {% if r.reference_image_url %}
+                  <a href="{{ r.reference_image_full_url }}" target="_blank" rel="noopener">
+                    <img src="{{ r.reference_image_thumb_url }}" alt="Reference image" class="table-thumb-lg" />
+                  </a>
+                {% else %}
+                  <span class="badge badge-warning">No reference image uploaded yet</span>
+                {% endif %}
+
+                <form class="inline-upload-form js-ref-image-form" data-round-id="{{ r.id }}" enctype="multipart/form-data">
+                  <input type="file" name="reference_image" accept="image/jpeg,image/png,image/webp" required />
+                  <button type="submit" class="btn btn-sm btn-primary">
+                    {% if r.reference_image_url %}Replace Reference Image{% else %}Upload Reference Image{% endif %}
+                  </button>
+                  <span class="muted">JPG/PNG/WebP &le; {{ max_upload_mb }} MB</span>
+                </form>
+              </div>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><p class="muted">No rounds created yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

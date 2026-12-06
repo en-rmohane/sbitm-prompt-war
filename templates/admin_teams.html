@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Manage Teams &middot; Prompt War Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Registered Teams ({{ teams|length }})</h1>
+    <p class="muted">Inspect team rosters and disqualify or reinstate teams if needed.</p>
+  </div>
+  <a href="{{ url_for('admin.admin_dashboard_page') }}" class="btn btn-outline">&larr; Admin Overview</a>
+</div>
+
+<section class="card">
+  {% if teams %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Team Name</th>
+            <th>Members</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in teams %}
+            <tr>
+              <td>#{{ t.id }}</td>
+              <td><strong>{{ t.team_name }}</strong></td>
+              <td>
+                <ul class="compact-list">
+                  {% for m in t.members %}
+                    <li>
+                      {{ m.name }} <span class="muted">({{ m.email }})</span>
+                      {% if m.is_leader %}<span class="badge badge-info">Leader</span>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              </td>
+              <td>
+                {% if t.is_disqualified %}
+                  <span class="badge badge-danger">Disqualified</span>
+                {% else %}
+                  <span class="badge badge-success">Active</span>
+                {% endif %}
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-sm {% if t.is_disqualified %}btn-outline{% else %}btn-danger{% endif %} js-disqualify-btn"
+                  data-team-id="{{ t.id }}"
+                  data-disqualify="{{ 'false' if t.is_disqualified else 'true' }}"
+                >
+                  {% if t.is_disqualified %}Reinstate{% else %}Disqualify{% endif %}
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No teams have registered yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

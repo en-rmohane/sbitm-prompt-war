@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ round.title }} &middot; Prompt War{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="badge badge-type">Text Only Round</span>
+    <h1>{{ round.title }}</h1>
+    <p class="muted">{{ round.description }}</p>
+  </div>
+  <a href="{{ url_for('round.dashboard_page') }}" class="btn btn-outline">&larr; Dashboard</a>
+</div>
+
+<section class="card round-status-bar">
+  <div>
+    <span class="meta-label">Submission Window</span>
+    <strong class="countdown-pill" data-countdown-start="{{ round.starts_at }}" data-countdown-end="{{ round.ends_at }}" data-is-active="{{ 'true' if round.is_active else 'false' }}">
+      --:--:--
+    </strong>
+  </div>
+  <div>
+    <span class="meta-label">Status</span>
+    {% if is_locked %}
+      <span class="badge badge-muted">Locked</span>
+    {% elif submission %}
+      <span class="badge badge-success">Submitted</span>
+    {% else %}
+      <span class="badge badge-warning">Pending</span>
+    {% endif %}
+  </div>
+</section>
+
+{% if not team %}
+  <div class="alert alert-warning">
+    You need a team before submitting. <a href="{{ url_for('team.team_page') }}" class="alert-link">Create Team &rarr;</a>
+  </div>
+{% endif %}
+
+<section class="card submission-panel {% if is_locked %}is-locked{% endif %}">
+  {% if is_locked %}
+    <div class="locked-overlay">
+      <div class="locked-box">
+        <h3>Round Closed / Locked</h3>
+        <p class="muted">
+          {% if team and team.is_disqualified %}
+            Your team has been disqualified.
+          {% elif round.status == 'upcoming' %}
+            This round has not started yet.
+          {% else %}
+            The deadline has passed. Submissions can no longer be edited.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
+  <form id="submission-form" class="form-stack" data-round-id="{{ round.id }}" data-round-type="{{ round.round_type }}" data-ends-at="{{ round.ends_at }}">
+    <input type="hidden" name="round_id" value="{{ round.id }}" />
+
+    <div class="form-group">
+      <div class="section-header">
+        <label for="prompt_text">Your Prompt</label>
+        <span class="char-counter" data-target="prompt_text" data-max="{{ round.max_prompt_length }}">
+          {{ submission.prompt_text|length if submission else 0 }} / {{ round.max_prompt_length }}
+        </span>
+      </div>
+      <textarea
+        id="prompt_text"
+        name="prompt_text"
+        rows="8"
+        required
+        maxlength="{{ round.max_prompt_length }}"
+        {% if is_locked or not team %}disabled{% endif %}
+        placeholder="Write your carefully crafted prompt here..."
+      >{{ submission.prompt_text if submission else '' }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary" {% if is_locked or not team %}disabled{% endif %}>
+      {% if submission %}Update Prompt{% else %}Submit Prompt{% endif %}
+    </button>
+  </form>
+</section>
+{% endblock %}

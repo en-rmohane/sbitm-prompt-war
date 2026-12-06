@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ round.title }} &middot; Image to Prompt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="badge badge-type">Round Type: Image &rarr; Prompt</span>
+    <h1>{{ round.title }}</h1>
+    <p class="muted">{{ round.description }}</p>
+  </div>
+  <a href="{{ url_for('round.dashboard_page') }}" class="btn btn-outline">&larr; Dashboard</a>
+</div>
+
+<section class="card round-status-bar">
+  <div>
+    <span class="meta-label">Submission Window</span>
+    <strong class="countdown-pill" data-countdown-start="{{ round.starts_at }}" data-countdown-end="{{ round.ends_at }}" data-is-active="{{ 'true' if round.is_active else 'false' }}">
+      --:--:--
+    </strong>
+  </div>
+  <div>
+    <span class="meta-label">Status</span>
+    {% if is_locked %}
+      <span class="badge badge-muted">Locked</span>
+    {% elif submission %}
+      <span class="badge badge-success">Submitted</span>
+    {% else %}
+      <span class="badge badge-warning">Pending</span>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card reference-card">
+  <div class="section-header">
+    <h2>Reference Image</h2>
+    {% if round.reference_image_url %}
+      <a href="{{ round.reference_image_full_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">
+        Open Full Size &#8599;
+      </a>
+    {% endif %}
+  </div>
+
+  {% if round.reference_image_url %}
+    <div class="reference-image-wrap">
+      <img
+        src="{{ round.reference_image_full_url }}"
+        alt="Reference image for {{ round.title }}"
+        class="reference-image-large js-lightbox-trigger"
+        data-full-src="{{ round.reference_image_full_url }}"
+      />
+      <p class="muted hint-text">Click the image to zoom in or inspect details. Write a prompt that reproduces this image as closely as possible.</p>
+    </div>
+  {% else %}
+    <div class="alert alert-warning">
+      The organizer has not uploaded the reference image for this round yet.
+    </div>
+  {% endif %}
+</section>
+
+{% if not team %}
+  <div class="alert alert-warning">
+    You need a team before submitting. <a href="{{ url_for('team.team_page') }}" class="alert-link">Create Team &rarr;</a>
+  </div>
+{% endif %}
+
+<section class="card submission-panel {% if is_locked %}is-locked{% endif %}">
+  {% if is_locked %}
+    <div class="locked-overlay">
+      <div class="locked-box">
+        <h3>Round Closed / Locked</h3>
+        <p class="muted">
+          {% if team and team.is_disqualified %}
+            Your team has been disqualified.
+          {% elif round.status == 'upcoming' %}
+            This round has not started yet.
+          {% else %}
+            The deadline has passed. Submissions are locked.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
+  <form id="submission-form" class="form-stack" data-round-id="{{ round.id }}" data-round-type="{{ round.round_type }}" data-ends-at="{{ round.ends_at }}">
+    <input type="hidden" name="round_id" value="{{ round.id }}" />
+
+    <div class="form-group">
+      <div class="section-header">
+        <label for="prompt_text">Your Reverse-Engineered Prompt</label>
+        <span class="char-counter" data-target="prompt_text" data-max="{{ round.max_prompt_length }}">
+          {{ submission.prompt_text|length if submission else 0 }} / {{ round.max_prompt_length }}
+        </span>
+      </div>
+      <textarea
+        id="prompt_text"
+        name="prompt_text"
+        rows="8"
+        required
+        maxlength="{{ round.max_prompt_length }}"
+        {% if is_locked or not team %}disabled{% endif %}
+        placeholder="Describe subject, composition, lighting, color palette, camera lens, style..."
+      >{{ submission.prompt_text if submission else '' }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary" {% if is_locked or not team %}disabled{% endif %}>
+      {% if submission %}Update Prompt{% else %}Submit Prompt{% endif %}
+    </button>
+  </form>
+</section>
+
+<div id="lightbox-modal" class="lightbox-modal" hidden>
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close zoom">&times;</button>
+  <img id="lightbox-img" src="" alt="Zoomed reference image" />
+</div>
+{% endblock %}
